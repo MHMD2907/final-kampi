@@ -1,3 +1,4 @@
+// v1.2 – 2026-12-14: Final Kampı – ana sayfa: sağa-sola kayma düzeltildi, en fazla 2 ders kartı + “Diğer derslerim” listesi
 // v1.1 – 2026-12-14: Final Kampı – + kaldığım yer, yer imleri, çalışma ilerlemesi, tur (baştan al), bölüm/ders seçimi, PDF'ten kitap/vize ekleme
 // v1.0 – 2026-11-28: Final Kampı uygulama mantığı (notlar, terimler, soru bankası, puanlama, istatistik)
 (function(){
@@ -107,11 +108,17 @@ function render(){
 
 /* ---------- ana sayfa ---------- */
 function daysLeft(d){ if(!d) return null; const t = new Date(d+'T09:00:00'); return Math.ceil((t - new Date())/86400000); }
-function vHome(){
+function vHome(v){
   if (!S.bolum){ go({name:'setup', step:1}, true); return; }
   let tot=0, ok=0, seen=0;
   C.forEach(c => { const s = stat(c); tot+=s.total; ok+=s.ok; seen+=s.seen; });
-  const dl = C.map(c => ({c, d:daysLeft(S.fdate[c.id])})).filter(x => x.d !== null && x.d >= 0);
+  const dl = C.map(c => ({c, d:daysLeft(S.fdate[c.id])})).filter(x => x.d !== null && x.d >= 0).sort((a,b)=>a.d-b.d);
+  const near = dl[0], nearN = dl.filter(x => near && x.d === near.d).length;
+  // ders sırası: son çalışılan → sınavı en yakın → kalanlar; ilk 2 ders büyük kart, diğerleri kısa listede
+  const lastId = (S.quiz && S.quiz.cid) || (S.last && S.last.cid);
+  const dOf = c => { const d = daysLeft(S.fdate[c.id]); return d === null || d < 0 ? 9999 : d; };
+  const ord = C.slice().sort((a,b) => (b.id===lastId) - (a.id===lastId) || dOf(a) - dOf(b) || C.indexOf(a) - C.indexOf(b));
+  const top = ord.slice(0, 2), rest = ord.slice(2);
   const ap = allProg(), allDone = C.length && C.every(c => cProg(c).p === 100);
   const hasBuiltin = C.some(c => c.hazir);
   // kaldığın yer
@@ -127,7 +134,7 @@ function vHome(){
       <div class="muted">${C.reduce((a,c)=>a+c.questions.length,0)} soru · ${C.reduce((a,c)=>a+c.units.length,0)} ünite özeti · ${C.reduce((a,c)=>a+c.units.reduce((x,u)=>x+u.k.length,0),0)} terim${S.tur>1?` · ${S.tur}. tur`:''}</div>
       <div class="count">
         <div><b>${ap}%</b>çalışıldı</div><div><b>${seen}</b>çözülen</div><div><b>${pct(ok,seen)}%</b>başarı</div>
-        ${dl.map(x=>`<div><b>${x.d}</b>gün · ${esc(short(x.c))}</div>`).join('') || (C.length ? `<div data-act="settings" style="cursor:pointer"><b>📅</b>sınav tarihi</div>` : '')}
+        ${near ? `<div><b>${near.d}</b>gün · ${nearN > 1 ? nearN + ' sınav' : esc(short(near.c))}</div>` : (C.length ? `<div data-act="settings" style="cursor:pointer"><b>📅</b>sınav tarihi</div>` : '')}
       </div>
     </div>
     ${allDone ? `<div class="card" style="text-align:center"><div style="font-weight:800;font-size:17px">🎉 Tüm derslerin tüm ünitelerini tamamladın!</div><div class="muted" style="margin:6px 0 12px">Notlar okundu, tüm terimler biliniyor, tüm sorular çözüldü. İstersen yeni bir turla baştan al — bu turun sonuçları İstatistik'te saklanır.</div><button class="btn" data-act="newtur">🔁 ${S.tur+1}. turu başlat (baştan al)</button></div>` : ''}
@@ -135,7 +142,7 @@ function vHome(){
     ${nm ? `<div class="card mode" data-act="marks"><div class="ic" style="background:#fce7f3">🔖</div><div style="flex:1"><div class="tt">İşaretlerim</div><div class="muted">${nm} işaretli ünite / soru</div></div></div>` : ''}
     <div class="h2">Derslerim</div>
     ${C.length ? '' : `<div class="card"><div class="empty" style="margin-bottom:10px">Bu bölüm için seçili ders yok.</div><button class="btn" data-act="books">📚 Ders kitabı PDF'i ekle</button><button class="btn ghost" style="margin-top:8px" data-act="setup">Bölüm / ders seç</button></div>`}
-    ${C.map(c => { const s = stat(c); const p = pct(s.ok, s.total); const cp = cProg(c); return `
+    ${top.map(c => { const s = stat(c); const p = pct(s.ok, s.total); const cp = cProg(c); return `
       <div class="card course" style="--cc:${c.color}" data-act="open" data-cid="${c.id}">
         <div class="band"></div>
         <div class="t">${esc(c.title)}</div><div class="muted">${esc(c.author.length > 60 ? c.author.slice(0,58)+'…' : c.author)} · ${c.units.length} ünite</div>
@@ -152,6 +159,13 @@ function vHome(){
           <button class="btn ghost sm" style="color:${c.color};width:100%" data-act="open" data-cid="${c.id}">📖 Notlara git</button>
         </div>
       </div>`; }).join('')}
+    ${rest.length ? `<div class="card" style="padding:0;overflow:hidden">
+      <div class="toggle" data-act="morecourses" style="cursor:pointer;padding:14px 16px;margin:0"><span style="font-weight:750">📚 Diğer derslerim (${rest.length})</span><span class="arr" style="transform:rotate(${v && v.more ? 180 : 0}deg);transition:.2s">${ic.down}</span></div>
+      ${v && v.more ? rest.map(c => { const cp = cProg(c), s = stat(c), d = daysLeft(S.fdate[c.id]); return `<div class="term" data-act="open" data-cid="${c.id}" style="cursor:pointer;display:flex;align-items:center;gap:10px;padding:10px 16px;margin:0;border-top:1px solid var(--line)">
+        <span style="width:10px;height:10px;border-radius:50%;background:${c.color};flex:none"></span>
+        <span style="flex:1;min-width:0"><b style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(c.title)}</b><span class="muted" style="font-size:12.5px">📚 %${cp.p} · ${s.seen}/${s.total} soru${d !== null && d >= 0 ? ` · ${d} gün` : ''}</span></span>
+        <span style="flex:none;opacity:.5">${ic.down.replace('M6 9l6 6 6-6','M9 6l6 6-6 6')}</span></div>`; }).join('') : ''}
+    </div>` : ''}
     ${C.length ? `<div class="card mode" data-act="plan"><div class="ic" style="background:#fef3c7">🗺️</div><div style="flex:1"><div class="tt">Final çalışma planı</div><div class="muted">Vizede ne çıktı, finalde neye odaklanmalı?</div></div>${ic.down.replace('M6 9l6 6 6-6','M9 6l6 6-6 6')}</div>` : ''}
     <div class="foot">${hasBuiltin ? 'İÜ AUZEF ders kitapları ve vize soruları temel alınarak hazırlanmıştır.' : 'Dersler yüklediğin kitap PDF\'lerinden cihazında hazırlanır.'}</div>
   </main>`;
@@ -531,7 +545,7 @@ function vSettings(){
     <div class="card"><div style="font-weight:750;margin-bottom:4px">🔁 Baştan al (${S.tur}. tur)</div><div class="muted" style="margin-bottom:10px">Seçili derslerin okundu, terim ve soru işaretleri sıfırlanır; bu turun sonuçları İstatistik'te saklanır.</div>
       <button class="btn ghost" data-act="newtur">Yeni tur başlat</button></div>
     <div class="card"><button class="btn ghost" style="color:var(--bad)" data-act="reset">İlerlemeyi sıfırla</button></div>
-    <div class="foot">Final Kampı v1.1 · İnternet gerektirmez</div>
+    <div class="foot">Final Kampı v1.2 · İnternet gerektirmez</div>
   </main>`;
   document.querySelectorAll('[data-fd]').forEach(el => el.onchange = e => { S.fdate[e.target.dataset.fd] = e.target.value; save(); });
 }
@@ -567,6 +581,7 @@ document.addEventListener('click', e => {
     case 'resumequiz': resumeQuiz(); break;
     case 'gounit': { const n = +el.dataset.u; go({name:'course', cid:el.dataset.cid, tab:'notes', open:{[n]:true}}); setTimeout(() => { const u = document.getElementById('u'+n); if (u) u.scrollIntoView(); }, 30); break; }
     case 'marks': go({name:'marks'}); break;
+    case 'morecourses': v.more = !v.more; render(); break;
     case 'read': { const k = c.id+':'+el.dataset.u; if (S.read[k]) delete S.read[k]; else S.read[k] = 1; save(); render(); break; }
     case 'marku': { const k = c.id+':'+el.dataset.u; if (S.marks.u[k]) delete S.marks.u[k]; else S.marks.u[k] = Date.now(); save(); render(); break; }
     case 'markq': { const id = el.dataset.id; if (S.marks.q[id]) delete S.marks.q[id]; else S.marks.q[id] = Date.now(); save(); render(); break; }

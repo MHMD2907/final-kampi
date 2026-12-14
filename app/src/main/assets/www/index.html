@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- v1.1 – 2026-12-14: Final Kampı – + kitaplik.js (PDF'ten eklenen dersler) | v1.0 – 2026-11-28: İÜ AUZEF Sağlık Kurumları İşletmeciliği ders çalışma uygulaması -->
+<!-- v1.2 – 2026-12-14: ana sayfa yatay kayma düzeltmesi | v1.1 – 2026-12-14: Final Kampı – + kitaplik.js (PDF'ten eklenen dersler) | v1.0 – 2026-11-28: İÜ AUZEF Sağlık Kurumları İşletmeciliği ders çalışma uygulaması -->
 <html lang="tr">
 <head>
 <meta charset="utf-8">
@@ -19,7 +19,7 @@ body.dark{
   --okbg:#0f2e1d; --badbg:#3a1414; --shadow:0 6px 24px rgba(0,0,0,.35);
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;padding:0}
+html,body{margin:0;padding:0;overflow-x:hidden;max-width:100%}
 body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans",Ubuntu,sans-serif;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.5;min-height:100vh}
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .app{max-width:760px;margin:0 auto;padding-bottom:90px}
@@ -55,8 +55,8 @@ main{padding:16px}
 .hero .big{font-size:22px;font-weight:800;margin:0}
 .hero .muted{color:rgba(255,255,255,.85)}
 .count{display:flex;gap:10px;margin-top:12px}
-.count div{background:rgba(255,255,255,.15);border-radius:12px;padding:8px 12px;text-align:center;min-width:64px}
-.count b{display:block;font-size:22px}
+.count div{background:rgba(255,255,255,.15);border-radius:12px;padding:8px 4px;text-align:center;flex:1 1 0;min-width:0;overflow:hidden;font-size:13px;line-height:1.3}
+.count b{display:block;font-size:21px;white-space:nowrap}
 /* tabs */
 .tabs{position:fixed;bottom:0;left:0;right:0;z-index:30;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom)}
 .tabs .in{display:flex;max-width:760px;width:100%}
