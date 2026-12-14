@@ -1,3 +1,4 @@
+// v1.3 – 2026-12-14: Final Kampı – sınav kutucuğuna dokununca “Sınav takvimim” ekranı
 // v1.2 – 2026-12-14: Final Kampı – ana sayfa: sağa-sola kayma düzeltildi, en fazla 2 ders kartı + “Diğer derslerim” listesi
 // v1.1 – 2026-12-14: Final Kampı – + kaldığım yer, yer imleri, çalışma ilerlemesi, tur (baştan al), bölüm/ders seçimi, PDF'ten kitap/vize ekleme
 // v1.0 – 2026-11-28: Final Kampı uygulama mantığı (notlar, terimler, soru bankası, puanlama, istatistik)
@@ -102,7 +103,7 @@ function render(){
   const c = v.cid ? course(v.cid) : null;
   document.documentElement.style.setProperty('--c', c ? c.color : '#2563eb');
   tabs.style.display = (v.name === 'course') ? 'flex' : 'none';
-  ({home:vHome, course:vCourse, quiz:vQuiz, result:vResult, plan:vPlan, settings:vSettings, setup:vSetup, books:vBooks, marks:vMarks})[v.name](v, c);
+  ({home:vHome, exams:vExams, course:vCourse, quiz:vQuiz, result:vResult, plan:vPlan, settings:vSettings, setup:vSetup, books:vBooks, marks:vMarks})[v.name](v, c);
   if (v.name === 'course' && c){ S.last = {cid:c.id, tab:v.tab, u: Object.keys(v.open||{}).filter(k=>v.open[k]).map(Number).pop() || null, y: S.last && S.last.cid===c.id && S.last.tab===v.tab ? S.last.y : 0, t:Date.now()}; save(); }
 }
 
@@ -134,7 +135,7 @@ function vHome(v){
       <div class="muted">${C.reduce((a,c)=>a+c.questions.length,0)} soru · ${C.reduce((a,c)=>a+c.units.length,0)} ünite özeti · ${C.reduce((a,c)=>a+c.units.reduce((x,u)=>x+u.k.length,0),0)} terim${S.tur>1?` · ${S.tur}. tur`:''}</div>
       <div class="count">
         <div><b>${ap}%</b>çalışıldı</div><div><b>${seen}</b>çözülen</div><div><b>${pct(ok,seen)}%</b>başarı</div>
-        ${near ? `<div><b>${near.d}</b>gün · ${nearN > 1 ? nearN + ' sınav' : esc(short(near.c))}</div>` : (C.length ? `<div data-act="settings" style="cursor:pointer"><b>📅</b>sınav tarihi</div>` : '')}
+        ${near ? `<div data-act="exams" style="cursor:pointer"><b>${near.d}</b>gün · ${nearN > 1 ? nearN + ' sınav' : esc(short(near.c))}</div>` : (C.length ? `<div data-act="settings" style="cursor:pointer"><b>📅</b>sınav tarihi</div>` : '')}
       </div>
     </div>
     ${allDone ? `<div class="card" style="text-align:center"><div style="font-weight:800;font-size:17px">🎉 Tüm derslerin tüm ünitelerini tamamladın!</div><div class="muted" style="margin:6px 0 12px">Notlar okundu, tüm terimler biliniyor, tüm sorular çözüldü. İstersen yeni bir turla baştan al — bu turun sonuçları İstatistik'te saklanır.</div><button class="btn" data-act="newtur">🔁 ${S.tur+1}. turu başlat (baştan al)</button></div>` : ''}
@@ -168,6 +169,23 @@ function vHome(v){
     </div>` : ''}
     ${C.length ? `<div class="card mode" data-act="plan"><div class="ic" style="background:#fef3c7">🗺️</div><div style="flex:1"><div class="tt">Final çalışma planı</div><div class="muted">Vizede ne çıktı, finalde neye odaklanmalı?</div></div>${ic.down.replace('M6 9l6 6 6-6','M9 6l6 6-6 6')}</div>` : ''}
     <div class="foot">${hasBuiltin ? 'İÜ AUZEF ders kitapları ve vize soruları temel alınarak hazırlanmıştır.' : 'Dersler yüklediğin kitap PDF\'lerinden cihazında hazırlanır.'}</div>
+  </main>`;
+}
+
+/* ---------- sınav takvimim ---------- */
+function vExams(){
+  const L = C.map(c => ({c, t:S.fdate[c.id], d:daysLeft(S.fdate[c.id])}));
+  const up = L.filter(x => x.d !== null && x.d >= 0).sort((a,b) => a.d - b.d);
+  const past = L.filter(x => x.d !== null && x.d < 0), none = L.filter(x => x.d === null);
+  const fmt = t => new Date(t+'T09:00:00').toLocaleDateString('tr-TR', {day:'numeric', month:'long', weekday:'long'});
+  const row = x => { const cp = cProg(x.c); return `<div class="card mode" data-act="open" data-cid="${x.c.id}" style="border-left:5px solid ${x.c.color}">
+    <div class="ic" style="background:${x.d!==null&&x.d<=3?'#fee2e2':'#dbeafe'};flex-direction:column;line-height:1.1">${x.d===null?'📅':`<b style="font-size:19px">${x.d}</b><span style="font-size:11px">gün</span>`}</div>
+    <div style="flex:1;min-width:0"><div class="tt">${esc(x.c.title)}</div><div class="muted">${x.t ? fmt(x.t) : 'Tarih girilmedi'} · 📚 %${cp.p} çalışıldı</div></div></div>`; };
+  app.innerHTML = topbar('Sınav takvimim', up.length ? `En yakın: ${up[0].d} gün sonra` : 'Yaklaşan sınav yok') + `<main class="fade">
+    ${up.length ? `<div class="h2">Yaklaşan sınavlar</div>` + up.map(row).join('') : ''}
+    ${none.length ? `<div class="h2">Tarihi girilmeyenler</div>` + none.map(row).join('') : ''}
+    ${past.length ? `<div class="h2">Geçmiş sınavlar</div>` + past.map(row).join('') : ''}
+    <button class="btn" style="margin-top:6px" data-act="settings">📅 Sınav tarihlerini düzenle</button>
   </main>`;
 }
 
@@ -545,7 +563,7 @@ function vSettings(){
     <div class="card"><div style="font-weight:750;margin-bottom:4px">🔁 Baştan al (${S.tur}. tur)</div><div class="muted" style="margin-bottom:10px">Seçili derslerin okundu, terim ve soru işaretleri sıfırlanır; bu turun sonuçları İstatistik'te saklanır.</div>
       <button class="btn ghost" data-act="newtur">Yeni tur başlat</button></div>
     <div class="card"><button class="btn ghost" style="color:var(--bad)" data-act="reset">İlerlemeyi sıfırla</button></div>
-    <div class="foot">Final Kampı v1.2 · İnternet gerektirmez</div>
+    <div class="foot">Final Kampı v1.3 · İnternet gerektirmez</div>
   </main>`;
   document.querySelectorAll('[data-fd]').forEach(el => el.onchange = e => { S.fdate[e.target.dataset.fd] = e.target.value; save(); });
 }
@@ -581,6 +599,7 @@ document.addEventListener('click', e => {
     case 'resumequiz': resumeQuiz(); break;
     case 'gounit': { const n = +el.dataset.u; go({name:'course', cid:el.dataset.cid, tab:'notes', open:{[n]:true}}); setTimeout(() => { const u = document.getElementById('u'+n); if (u) u.scrollIntoView(); }, 30); break; }
     case 'marks': go({name:'marks'}); break;
+    case 'exams': go({name:'exams'}); break;
     case 'morecourses': v.more = !v.more; render(); break;
     case 'read': { const k = c.id+':'+el.dataset.u; if (S.read[k]) delete S.read[k]; else S.read[k] = 1; save(); render(); break; }
     case 'marku': { const k = c.id+':'+el.dataset.u; if (S.marks.u[k]) delete S.marks.u[k]; else S.marks.u[k] = Date.now(); save(); render(); break; }

@@ -1,4 +1,4 @@
-// v1.2 – 2026-12-14: Final Kampı – sürüm 1.2 (ana sayfa düzeni) | v1.1: sürüm 1.1 (kitap/vize PDF ekleme, ilerleme, tur) | v1.0 – 2026-11-28: çevrimdışı ders çalışma uygulaması (WebView)
+// v1.3 – 2026-12-14: Final Kampı – sürüm 1.3 (sınav takvimi) | v1.2: ana sayfa düzeni | v1.1: sürüm 1.1 (kitap/vize PDF ekleme, ilerleme, tur) | v1.0 – 2026-11-28: çevrimdışı ders çalışma uygulaması (WebView)
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -12,8 +12,8 @@ android {
         applicationId = "com.onur.finalkampi"
         minSdk = 24
         targetSdk = 34
-        versionCode = 3
-        versionName = "1.2"
+        versionCode = 4
+        versionName = "1.3"
     }
     signingConfigs {
         getByName("debug") {
